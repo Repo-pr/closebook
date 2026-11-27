@@ -1,0 +1,26 @@
+{
+  "request": {
+    "amount": 64000,
+    "currency": "GBP",
+    "reference_id": "CBT-2611-0003",
+    "description": "Invoice CBT-2611-0003 for Kestrel Labs Ltd",
+    "customer": {
+      "name": "Kestrel Labs Ltd"
+    },
+    "notify": {
+      "sms": false,
+      "email": false
+    },
+    "notes": {
+      "invoice_number": "CBT-2611-0003",
+      "client": "Kestrel Labs Ltd"
+    }
+  },
+  "status": 429,
+  "body": {
+    "error": {
+      "code": "BAD_REQUEST_ERROR",
+      "description": "Too many requests"
+    }
+  }
+}

@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 860" font-family="system-ui, -apple-system, Segoe UI, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a6573"/>
+    </marker>
+    <style>
+      .box{fill:#fff;stroke:#b8c0cc;stroke-width:1.2}
+      .src{fill:#eef4ff;stroke:#7aa2e3}
+      .core{fill:#0b1f3a;stroke:#0b1f3a}
+      .ai{fill:#fff8e6;stroke:#e0b44c}
+      .out{fill:#eaf6ee;stroke:#6fb48a}
+      .act{fill:#fdeeee;stroke:#d9827a}
+      .t{font-size:15px;font-weight:600;fill:#1b1f24}
+      .s{font-size:12.5px;fill:#5a6573}
+      .c{font-size:12.5px;fill:#c9d3e0}
+      .w{fill:#fff}
+      .ln{stroke:#5a6573;stroke-width:1.4;fill:none;marker-end:url(#a)}
+      .dash{stroke-dasharray:5 4}
+      .h{font-size:13px;font-weight:700;fill:#5a6573;letter-spacing:.06em}
+    </style>
+  </defs>
+  <rect width="1200" height="860" fill="#f6f7f9"/>
+  <text x="30" y="38" font-size="22" font-weight="700" fill="#1b1f24">Closebook — architecture</text>
+  <text x="30" y="60" class="s">Month-end close for Indian exporters paid through Razorpay. No model touches money; the only write to Razorpay is a payment link, on a click.</text>
+
+  <!-- inputs -->
+  <text x="30" y="100" class="h">INPUTS</text>
+  <rect x="30" y="112" width="270" height="62" rx="8" class="box src"/>
+  <text x="44" y="136" class="t">Razorpay API · sync.py</text>
+  <text x="44" y="156" class="s">payments · settlements · recon (read-only)</text>
+  <rect x="30" y="184" width="270" height="62" rx="8" class="box src"/>
+  <text x="44" y="208" class="t">Razorpay webhooks · webhook.py</text>
+  <text x="44" y="228" class="s">HMAC-signed · once per event id</text>
+  <rect x="30" y="256" width="270" height="50" rx="8" class="box src"/>
+  <text x="44" y="280" class="t">Invoice CSV</text>
+  <text x="44" y="297" class="s">columns read by name</text>
+  <rect x="30" y="316" width="270" height="50" rx="8" class="box src"/>
+  <text x="44" y="340" class="t">e-FIRAs · bank statement · LUT</text>
+  <text x="44" y="357" class="s">proof of export, UTR credits</text>
+  <rect x="30" y="376" width="270" height="66" rx="8" class="box src"/>
+  <text x="44" y="400" class="t">Synthetic generator</text>
+  <text x="44" y="419" class="s">planted defects + ground truth,</text>
+  <text x="44" y="434" class="s">never shown to the reconciler</text>
+
+  <path d="M300 143 H340" class="ln"/>
+  <path d="M300 215 H318 V158 H340" class="ln"/>
+  <path d="M300 281 H340" class="ln"/>
+  <path d="M300 341 H340" class="ln"/>
+  <path d="M300 409 H340" class="ln"/>
+
+  <!-- core -->
+  <text x="340" y="100" class="h">CORE (deterministic)</text>
+  <rect x="340" y="112" width="200" height="62" rx="8" class="box"/>
+  <text x="354" y="136" class="t">ingest.py</text>
+  <text x="354" y="156" class="s">paise→₹ · base_amount FX</text>
+  <path d="M440 174 V200" class="ln"/>
+  <rect x="340" y="200" width="380" height="242" rx="10" class="core"/>
+  <text x="357" y="228" class="t w">reconcile.py — close the month</text>
+  <text x="357" y="252" class="c">1  REF_EXACT · REF_AMOUNT_DIFFERS</text>
+  <text x="357" y="272" class="c">2  CLIENT_AMOUNT_WINDOW (exactly one fit)</text>
+  <text x="357" y="292" class="c">3  CLIENT_COMBINATION; two explanations → AMBIGUOUS</text>
+  <text x="357" y="312" class="c">4  ADVANCE · else ON_ACCOUNT / CURRENCY_MISMATCH</text>
+  <text x="357" y="338" class="c">checks: amount · e-FIRA · settlement UTR in bank</text>
+  <text x="357" y="358" class="c">LUT in force · FEMA clock (rules.py, dated table)</text>
+  <text x="357" y="378" class="c">refused attempts → PAYMENT_BLOCKED</text>
+  <text x="357" y="398" class="c">your decisions first; locked months refuse changes</text>
+  <text x="357" y="424" font-size="12.5" fill="#ffd27a">invariant: every payment linked, flagged or unmatched</text>
+
+  <!-- outputs -->
+  <text x="770" y="100" class="h">OUTPUTS</text>
+  <rect x="770" y="112" width="400" height="56" rx="8" class="box out"/>
+  <text x="784" y="135" class="t">scorecard.py</text>
+  <text x="784" y="154" class="s">0 wrong links · 0 false closes · forecast backtest · Tally balance</text>
+  <path d="M680 200 V140 H770" class="ln dash"/>
+  <rect x="770" y="184" width="400" height="50" rx="8" class="box out"/>
+  <text x="784" y="207" class="t">Closed invoices</text>
+  <text x="784" y="224" class="s">all four records agree</text>
+  <rect x="770" y="244" width="400" height="50" rx="8" class="box out"/>
+  <text x="784" y="267" class="t">Exceptions queue</text>
+  <text x="784" y="284" class="s">reason · evidence · next action · drafted follow-up</text>
+  <rect x="770" y="304" width="400" height="56" rx="8" class="box out"/>
+  <text x="784" y="327" class="t">forecast.py — cash expected in</text>
+  <text x="784" y="346" class="s">client habit × record, Razorpay's rate; late ones get no date</text>
+  <rect x="770" y="370" width="400" height="72" rx="8" class="box out"/>
+  <text x="784" y="393" class="t">pack.py + tally.py — CA pack</text>
+  <text x="784" y="412" class="s">fees &amp; FX · GSTR-1 draft · Tally vouchers, bill-wise,</text>
+  <text x="784" y="429" class="s">through a clearing ledger that equals money not yet banked</text>
+  <path d="M720 209 H770" class="ln"/>
+  <path d="M720 269 H770" class="ln"/>
+  <path d="M720 332 H770" class="ln"/>
+  <path d="M720 406 H770" class="ln"/>
+
+  <!-- AI layer -->
+  <text x="30" y="486" class="h">AI LAYER (language only, gated)</text>
+  <rect x="30" y="498" width="270" height="52" rx="8" class="box ai"/>
+  <text x="44" y="520" class="t">suggest.py</text>
+  <text x="44" y="539" class="s">likeliest invoice by client payment lag</text>
+  <rect x="30" y="558" width="270" height="52" rx="8" class="box ai"/>
+  <text x="44" y="580" class="t">ask.py + month note</text>
+  <text x="44" y="599" class="s">model picks a tool; code answers</text>
+  <rect x="340" y="498" width="190" height="112" rx="8" class="box ai"/>
+  <text x="354" y="522" class="t">draft.py</text>
+  <text x="354" y="543" class="s">facts ledger: F1 = USD 1,500</text>
+  <text x="354" y="561" class="s">model sees labels only,</text>
+  <text x="354" y="579" class="s">writes markers like {{F1}}</text>
+  <text x="354" y="597" class="s">template if refused</text>
+  <rect x="545" y="498" width="175" height="112" rx="8" class="box ai"/>
+  <text x="559" y="522" class="t">number guard</text>
+  <text x="559" y="543" class="s">no digit in any script,</text>
+  <text x="559" y="561" class="s">no number word, ratio</text>
+  <text x="559" y="579" class="s">or advice → refused</text>
+  <path d="M435 442 V498" class="ln"/>
+  <path d="M530 596 H545" class="ln"/>
+  <path d="M720 528 H770" class="ln"/>
+
+  <!-- human -->
+  <text x="770" y="486" class="h">A PERSON DECIDES</text>
+  <rect x="770" y="498" width="400" height="52" rx="8" class="box out"/>
+  <text x="784" y="520" class="t">web.py — approve, link, sign off, undo</text>
+  <text x="784" y="539" class="s">nothing is sent; every decision feeds the next close</text>
+  <rect x="770" y="558" width="400" height="52" rx="8" class="box act"/>
+  <text x="784" y="580" class="t">chase.py → Razorpay Payment Link</text>
+  <text x="784" y="599" class="s">on a click · once per open amount · notifications off</text>
+  <text x="770" y="632" class="s">paid → invoice number in notes → matched REF_EXACT on next sync</text>
+
+  <!-- controls -->
+  <text x="30" y="672" class="h">CONTROLS (deterministic, computed from the close)</text>
+  <path d="M700 442 V462 H745 V678" class="ln dash"/>
+  <rect x="30" y="684" width="210" height="84" rx="8" class="box out"/>
+  <text x="42" y="708" class="t">fx.py + rates.py</text>
+  <text x="42" y="730" class="s">FX gain/loss: market move</text>
+  <text x="42" y="748" class="s">+ Razorpay markup, in INR</text>
+  <rect x="258" y="684" width="210" height="84" rx="8" class="box out"/>
+  <text x="270" y="708" class="t">audit.py</text>
+  <text x="270" y="730" class="s">fee vs contract · GST 18%</text>
+  <text x="270" y="748" class="s">late settlement, working days</text>
+  <rect x="486" y="684" width="210" height="84" rx="8" class="box out"/>
+  <text x="498" y="708" class="t">refund.py</text>
+  <text x="498" y="730" class="s">GST refund, RFD-01</text>
+  <text x="498" y="748" class="s">Statement 3 / 3A, ≤ Net ITC</text>
+  <rect x="714" y="684" width="210" height="84" rx="8" class="box out"/>
+  <text x="726" y="708" class="t">collect.py + adbank.py</text>
+  <text x="726" y="730" class="s">reminder → final → escalate</text>
+  <text x="726" y="748" class="s">promises · AD-bank letter</text>
+  <rect x="942" y="684" width="210" height="84" rx="8" class="box out"/>
+  <text x="954" y="708" class="t">period.py</text>
+  <text x="954" y="730" class="s">month view · checklist</text>
+  <text x="954" y="748" class="s">CA sign-off · period lock</text>
+  <text x="30" y="790" class="s">Each feeds the web tabs (FX · Audit · Refund, Collections, Close), Ask and the CA pack. Reference rates come from a file you load; a day with no rate is reported, never guessed.</text>
+
+  <text x="30" y="818" class="s">site.py renders the same pages as a read-only static demo for GitHub Pages, from synthetic data only.</text>
+  <text x="30" y="840" class="s">Python 3.10+, standard library only. Evidence: evidence/razorpay/ (real test-mode output, personal fields redacted).</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpjNjJjMDQ0MC1hYmE4LTRmZTEtYmI3OC00OGZlZTQyYWFhNmEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaDhyzJeiUQ56s7IGUuKf2KMAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDowNDQ0NjE3MC01Nzg2LTRhMmUtOGRlMS0wZjRjYTgyY2UxZjJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoZtcdbnYFKlGrPCd3pjxu8gAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggw3bmlcXs4O7FhFETpngnv2m+EBUpf2lpwzK02JXFPBykZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaDKod0vBkmG1bf04hEq9tioAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIDVDDp1Pc7g+/1UCrCyaxPi65ZwEgxpXIDJo+aRfuiDuZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSU3Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmM2MmMwNDQwLWFiYTgtNGZlMS1iYjc4LTQ4ZmVlNDJhYWE2YS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmY4NWY2YWUxLTUzNDktNDVkNi05NDRkLWFhNTgyMGY3NjRlM3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDDduaVxezg7sWEUROmeCe/ab4QFSl/aWnDMrTYlcU8HKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggUlsBtPSQEzK1zrpqpVXX85utlyKiCQh0ZqujkkvxL0GiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggC8oJ63JkW3oQ09lN18zS1MtVgcvHc9TqQhxXLWK3on90Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQFfhk5cC+N5e0+POicXopc4KofFWKFZngeSTwczkurCBjc4xVkApVc4IAud2DYpY1pr7wLiE08SE8m7hYk2uzas=</c2pa:manifest></metadata></svg>

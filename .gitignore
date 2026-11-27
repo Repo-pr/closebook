@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+*.egg-info/
+.pytest_cache/
+out/
+
+# Closebook's data folder holds your clients' payment details: never commit it.
+data/
+pack/
+site/

@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "closebook"
+version = "1.0.0"
+description = "Month-end close for Indian exporters paid through Razorpay"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+license = { file = "LICENSE" }
+
+[project.scripts]
+closebook = "closebook.cli:main"
+
+[tool.setuptools]
+packages = ["closebook"]

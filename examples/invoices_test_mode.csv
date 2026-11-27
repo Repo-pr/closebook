@@ -1,0 +1,7 @@
+number,issue_date,client,country,currency,amount
+CBT-2611-0001,2026-11-24,Acme Inc,US,USD,1200.00
+CBT-2611-0002,2026-11-24,Nordwind GmbH,DE,EUR,850.00
+CBT-2611-0003,2026-11-24,Kestrel Labs Ltd,GB,GBP,640.00
+CBT-2611-0004,2026-11-24,Pixelforge Corp,US,USD,300.00
+CBT-2611-0005,2026-11-24,Domestic control,IN,INR,25000.00
+CBT-2611-0006,2026-11-24,Brightline LLC,US,USD,450.00

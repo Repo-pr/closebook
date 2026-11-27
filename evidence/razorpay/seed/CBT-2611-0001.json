@@ -1,0 +1,26 @@
+{
+  "request": {
+    "amount": 120000,
+    "currency": "USD",
+    "reference_id": "CBT-2611-0001",
+    "description": "Invoice CBT-2611-0001 for Acme Inc",
+    "customer": {
+      "name": "Acme Inc"
+    },
+    "notify": {
+      "sms": false,
+      "email": false
+    },
+    "notes": {
+      "invoice_number": "CBT-2611-0001",
+      "client": "Acme Inc"
+    }
+  },
+  "status": 429,
+  "body": {
+    "error": {
+      "description": "Too many requests",
+      "code": "BAD_REQUEST_ERROR"
+    }
+  }
+}

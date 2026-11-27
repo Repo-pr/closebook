@@ -1,0 +1,30 @@
+{
+  "probed_at": "2026-11-24T09:45:50.774784+00:00",
+  "key_id_prefix": "rzp_test_",
+  "results": {
+    "payments": {
+      "status": 200,
+      "count": 3
+    },
+    "settlements": {
+      "status": 200,
+      "count": 0
+    },
+    "recon_this_month": {
+      "status": 200,
+      "count": 0
+    },
+    "orders": {
+      "status": 200,
+      "count": 2
+    },
+    "invoices": {
+      "status": 200,
+      "count": 0
+    },
+    "payment_links": {
+      "status": 200,
+      "count": null
+    }
+  }
+}

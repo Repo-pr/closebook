@@ -1,0 +1,50 @@
+[
+  {
+    "invoice": "CBT-2611-0001",
+    "currency": "USD",
+    "amount": "1200.00",
+    "status": 429,
+    "link": null,
+    "error": "Too many requests"
+  },
+  {
+    "invoice": "CBT-2611-0002",
+    "currency": "EUR",
+    "amount": "850.00",
+    "status": 429,
+    "link": null,
+    "error": "Too many requests"
+  },
+  {
+    "invoice": "CBT-2611-0003",
+    "currency": "GBP",
+    "amount": "640.00",
+    "status": 429,
+    "link": null,
+    "error": "Too many requests"
+  },
+  {
+    "invoice": "CBT-2611-0004",
+    "currency": "USD",
+    "amount": "300.00",
+    "status": 429,
+    "link": null,
+    "error": "Too many requests"
+  },
+  {
+    "invoice": "CBT-2611-0005",
+    "currency": "INR",
+    "amount": "25000.00",
+    "status": 429,
+    "link": null,
+    "error": "Too many requests"
+  },
+  {
+    "invoice": "CBT-2611-0006",
+    "currency": "USD",
+    "amount": "450.00",
+    "status": 429,
+    "link": null,
+    "error": "Too many requests"
+  }
+]

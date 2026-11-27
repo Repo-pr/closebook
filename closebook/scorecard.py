@@ -1,0 +1,191 @@
+"""Score a close against the generator's ground truth.
+
+Usage:  python -m closebook.scorecard [--n 120] [--seeds 1,2,3,4,5]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+from collections import Counter
+from pathlib import Path
+
+from datetime import date
+
+from .forecast import Backtest, backtest
+from .models import ESCALATION_CODES, Code, CloseResult
+from .reconcile import close
+from .suggest import suggestions
+from .synth import Batch, generate
+
+
+def _pr(pred: set, true: set) -> tuple[float, float, int, int, int]:
+    tp = len(pred & true)
+    p = tp / len(pred) if pred else 1.0
+    r = tp / len(true) if true else 1.0
+    return p, r, tp, len(pred - true), len(true - pred)
+
+
+def score(batch: Batch, res: CloseResult) -> dict:
+    t = batch.truth
+    pred_links = {(l.payment_id, l.invoice_number) for l in res.links}
+    lp, lr, ltp, lfp, lfn = _pr(pred_links, t.links)
+    escalated = {e.subject for e in res.exceptions if e.code in ESCALATION_CODES}
+    # Escalations are a human's call: their subjects are reported, not scored right or wrong.
+    pred_codes = {(e.code.value, e.subject) for e in res.exceptions
+                  if e.code not in ESCALATION_CODES and e.subject not in escalated}
+    true_codes = {x for x in t.codes if x[1] not in escalated}
+    per_code = {}
+    for c in Code:
+        if c in ESCALATION_CODES:
+            continue
+        pp = {x for x in pred_codes if x[0] == c.value}
+        tt = {x for x in true_codes if x[0] == c.value}
+        if pp or tt:
+            p, r, tp, fp, fn = _pr(pp, tt)
+            per_code[c.value] = {"precision": round(p, 3), "recall": round(r, 3),
+                                 "tp": tp, "fp": fp, "fn": fn}
+    ep, er, *_ = _pr(pred_codes, true_codes)
+    # The same, without setting escalated items aside: a truth code on an escalated invoice counts
+    # as missed unless Closebook raised it anyway. Reported next to the headline, not instead of it.
+    pred_all = {(e.code.value, e.subject) for e in res.exceptions if e.code not in ESCALATION_CODES}
+    _, er_all, *_ = _pr(pred_all, set(t.codes))
+    truly_clean = {i.number for i in batch.books.invoices} - {s for _, s in t.codes}
+    wrong_links = sorted(pred_links - t.links)
+    sug = {"total": 0, "right": 0, "high": 0, "high_right": 0}
+    for pid, sg in suggestions(batch.books, res).items():
+        ok = tuple(sorted(sg.invoices)) == tuple(sorted(i for p, i in t.links if p == pid))
+        sug["total"] += 1
+        sug["right"] += ok
+        if sg.confidence == "high":
+            sug["high"] += 1
+            sug["high_right"] += ok
+    return {
+        "suggestions": sug,
+        "invoices": len(batch.books.invoices),
+        "payments": len(batch.books.payments),
+        "records": res.records,
+        "seconds": round(res.seconds, 4),
+        "records_per_second": round(res.records / res.seconds) if res.seconds else None,
+        "links": {"precision": round(lp, 3), "recall": round(lr, 3), "tp": ltp, "fp": lfp, "fn": lfn},
+        "exceptions": {"precision": round(ep, 3), "recall": round(er, 3), "recall_incl_escalated": round(er_all, 3),
+                       "by_code": per_code},
+        "escalated_payments": sum(e.code == Code.AMBIGUOUS_MATCH for e in res.exceptions),
+        "escalated_invoices": sum(e.code == Code.NEEDS_REVIEW for e in res.exceptions),
+        "auto_closed": len(res.closed),
+        "truly_clean": len(truly_clean),
+        "closed_but_not_clean": sorted(set(res.closed) - truly_clean),
+        "wrong_links": [
+            {"payment": pid, "linked_to": inv,
+             "truly_for": sorted(i for p, i in batch.truth.links if p == pid),
+             "scenario": batch.truth.scenario.get(inv)}
+            for pid, inv in wrong_links],
+        "exception_queue": Counter(e.code.value for e in res.exceptions),
+        "fee_inr": str(res.fee_inr), "gst_on_fee_inr": str(res.tax_inr),
+    }
+
+
+# Forecast backtest: at each cut-off, hide every later payment, forecast 30 days, compare.
+CUTOFFS = [date(2026, 5, 31), date(2026, 6, 30), date(2026, 7, 31), date(2026, 8, 31)]
+
+
+def run(n: int, seeds: list[int]) -> dict:
+    from .tally import clearing_balance, vouchers
+    runs, bt = [], Backtest()
+    tally = {"vouchers": 0, "unbalanced": 0, "clearing_mismatch": 0}
+    for s in seeds:
+        b = generate(n, s)
+        res = close(b.books)
+        runs.append({"seed": s, **score(b, res)})
+        backtest(b.books, CUTOFFS, into=bt)
+        vs = vouchers(b.books, res)
+        tally["vouchers"] += len(vs)
+        tally["unbalanced"] += sum(not v.balanced for v in vs)
+        held = sum((p.amount_inr - p.fee - (p.amount_inr * p.refunded / p.amount if p.refunded else 0)
+                    for p in b.books.payments if p.settlement_id not in res.banked), type(res.fee_inr)(0))
+        tally["clearing_mismatch"] += abs(clearing_balance(vs) - held) > type(held)("0.05")
+    agg = lambda f: {"mean": round(statistics.mean(f(r) for r in runs), 3),  # noqa: E731
+                     "min": round(min(f(r) for r in runs), 3)}
+    return {
+        "n": n, "seeds": seeds,
+        "link_precision": agg(lambda r: r["links"]["precision"]),
+        "link_recall": agg(lambda r: r["links"]["recall"]),
+        "exception_precision": agg(lambda r: r["exceptions"]["precision"]),
+        "exception_recall": agg(lambda r: r["exceptions"]["recall"]),
+        "exception_recall_all": agg(lambda r: r["exceptions"]["recall_incl_escalated"]),
+        "records_per_second": agg(lambda r: r["records_per_second"]),
+        "false_closes": sum(len(r["closed_but_not_clean"]) for r in runs),
+        "wrong_links": sum(r["links"]["fp"] for r in runs),
+        "escalated_payments": sum(r["escalated_payments"] for r in runs),
+        "payments": sum(r["payments"] for r in runs),
+        "auto_closed": sum(r["auto_closed"] for r in runs),
+        "truly_clean": sum(r["truly_clean"] for r in runs),
+        "suggestions": {k: sum(r["suggestions"][k] for r in runs)
+                        for k in ("total", "right", "high", "high_right")},
+        "forecast": {"cutoffs": bt.cutoffs, "predicted": bt.predicted, "actual": bt.actual, "hits": bt.hits,
+                     "precision": round(bt.precision, 3), "recall": round(bt.recall, 3),
+                     "amount_error": round(bt.amount_error, 3)},
+        "tally": tally,
+        "runs": runs,
+    }
+
+
+def markdown(rep: dict) -> str:
+    out = [f"# Closebook scorecard — {len(rep['seeds'])} seeds × {rep['n']} invoices\n",
+           "| Metric | Mean | Worst seed |", "|---|---|---|"]
+    for k, label in [("link_precision", "Match precision"), ("link_recall", "Match recall"),
+                     ("exception_precision", "Exception precision"),
+                     ("exception_recall", "Exception recall"),
+                     ("exception_recall_all", "Exception recall, escalated items counted as misses"),
+                     ("records_per_second", "Records / second")]:
+        out.append(f"| {label} | {rep[k]['mean']} | {rep[k]['min']} |")
+    out.append(f"\n**Wrong automatic links (all seeds):** {rep['wrong_links']}  ")
+    out.append(f"**Invoices closed that should not have been:** {rep['false_closes']}  ")
+    out.append(f"**Auto-closed:** {rep['auto_closed']} of {rep['truly_clean']} truly clean invoices  ")
+    out.append(f"**Payments escalated to a human (ambiguous, not guessed):** "
+               f"{rep['escalated_payments']} of {rep['payments']}\n")
+    s = rep["suggestions"]
+    if s["total"]:
+        out.append(f"**Suggested match for escalated payments:** right {s['right']} of {s['total']}; "
+                   f"marked high-confidence {s['high']}, of which right {s['high_right']}. "
+                   "Suggestions are shown to a person, never applied.\n")
+    f = rep["forecast"]
+    out.append(f"**Cash forecast, backtested** ({f['cutoffs']} cut-offs: every payment after the cut-off hidden, "
+               f"then the next 30 days compared): of {f['predicted']} invoices forecast to be paid, {f['hits']} were "
+               f"(precision {f['precision']}); of {f['actual']} actually paid, {f['hits']} were forecast "
+               f"(recall {f['recall']}); INR forecast vs actual {f['amount_error']:+.1%}.\n")
+    t = rep["tally"]
+    out.append(f"**Tally export:** {t['vouchers']} vouchers, {t['unbalanced']} unbalanced; Razorpay Clearing "
+               f"equals captured-less-fees-not-yet-banked in {len(rep['seeds']) - t['clearing_mismatch']} of "
+               f"{len(rep['seeds'])} seeds.\n")
+    out.append("## Honest misses (every seed)\n")
+    n_before = len(out)
+    for r in rep["runs"]:
+        for w in r["wrong_links"]:
+            out.append(f"- seed {r['seed']}: `{w['payment']}` linked to {w['linked_to']}, "
+                       f"truly for {', '.join(w['truly_for']) or 'nothing'} ({w['scenario']})")
+        for code, m in r["exceptions"]["by_code"].items():
+            if m["fp"] or m["fn"]:
+                out.append(f"- seed {r['seed']}: {code} — {m['fp']} false alarm(s), {m['fn']} missed")
+    if len(out) == n_before:
+        out.append("None: no wrong link, false alarm or missed exception on any seed.")
+    return "\n".join(out) + "\n"
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--n", type=int, default=120)
+    ap.add_argument("--seeds", default="1,2,3,4,5")
+    ap.add_argument("--out", default="out")
+    a = ap.parse_args()
+    rep = run(a.n, [int(s) for s in a.seeds.split(",")])
+    Path(a.out).mkdir(exist_ok=True)
+    Path(a.out, "scorecard.json").write_text(json.dumps(rep, indent=2, default=str))
+    md = markdown(rep)
+    Path(a.out, "scorecard.md").write_text(md)
+    print(md)
+
+
+if __name__ == "__main__":
+    main()

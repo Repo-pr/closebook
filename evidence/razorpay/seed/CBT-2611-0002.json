@@ -1,0 +1,26 @@
+{
+  "request": {
+    "amount": 85000,
+    "currency": "EUR",
+    "reference_id": "CBT-2611-0002",
+    "description": "Invoice CBT-2611-0002 for Nordwind GmbH",
+    "customer": {
+      "name": "Nordwind GmbH"
+    },
+    "notify": {
+      "sms": false,
+      "email": false
+    },
+    "notes": {
+      "invoice_number": "CBT-2611-0002",
+      "client": "Nordwind GmbH"
+    }
+  },
+  "status": 429,
+  "body": {
+    "error": {
+      "code": "BAD_REQUEST_ERROR",
+      "description": "Too many requests"
+    }
+  }
+}

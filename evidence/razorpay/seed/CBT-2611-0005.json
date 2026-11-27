@@ -1,0 +1,26 @@
+{
+  "request": {
+    "amount": 2500000,
+    "currency": "INR",
+    "reference_id": "CBT-2611-0005",
+    "description": "Invoice CBT-2611-0005 for Domestic control",
+    "customer": {
+      "name": "Domestic control"
+    },
+    "notify": {
+      "sms": false,
+      "email": false
+    },
+    "notes": {
+      "invoice_number": "CBT-2611-0005",
+      "client": "Domestic control"
+    }
+  },
+  "status": 429,
+  "body": {
+    "error": {
+      "description": "Too many requests",
+      "code": "BAD_REQUEST_ERROR"
+    }
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "request": "GET /v1/payment_links?count=10",
+  "status": 200,
+  "body": {
+    "payment_links": [
+      {
+        "accept_partial": false,
+        "allow_full_payment": false,
+        "amount": 2500000,
+        "amount_paid": 2500000,
+        "cancelled_at": 0,
+        "created_at": 1795513030,
+        "currency": "INR",
+        "customer": {
+          "name": "Domestic control"
+        },
+        "description": "Invoice CBT-2611-0005 for Domestic control",
+        "expire_by": 0,
+        "expired_at": 0,
+        "first_min_partial_amount": 0,
+        "id": "plink_U3xv1BeWJG8alX",
+        "notes": {
+          "client": "Domestic control",
+          "invoice_number": "CBT-2611-0005"
+        },
+        "notify": {
+          "email": false,
+          "sms": false,
+          "whatsapp": false
+        },
+        "order_id": "order_U3y2FFKtH086H2",
+        "payment_plan": false,
+        "payments": [],
+        "reference_id": "CBT-2611-0005",
+        "reminder_enable": false,
+        "reminders": {
+          "status": "failed"
+        },
+        "short_url": "https://rzp.io/rzp/R07hgTXg",
+        "status": "paid",
+        "updated_at": 1795513521,
+        "upi_link": false,
+        "user_id": "",
+        "whatsapp_link": false
+      },
+      {
+        "accept_partial": false,
+        "allow_full_payment": false,
+        "amount": 30000,
+        "amount_paid": 0,
+        "cancelled_at": 0,
+        "created_at": 1795513030,
+        "currency": "USD",
+        "customer": {
+          "name": "Pixelforge Corp"
+        },
+        "description": "Invoice CBT-2611-0004 for Pixelforge Corp",
+        "expire_by": 0,
+        "expired_at": 0,
+        "first_min_partial_amount": 0,
+        "id": "plink_U3xv0UxiRzEKWe",
+        "notes": {
+          "client": "Pixelforge Corp",
+          "invoice_number": "CBT-2611-0004"
+        },
+        "notify": {
+          "email": false,
+          "sms": false,
+          "whatsapp": false
+        },
+        "payment_plan": false,
+        "payments": null,
+        "reference_id": "CBT-2611-0004",
+        "reminder_enable": false,
+        "reminders": [],
+        "short_url": "https://rzp.io/rzp/GZ4VvmXO",
+        "status": "created",
+        "updated_at": 1795513030,
+        "upi_link": false,
+        "user_id": "",
+        "whatsapp_link": false
+      },
+      {
+        "accept_partial": false,
+        "allow_full_payment": false,
+        "amount": 64000,
+        "amount_paid": 0,
+        "cancelled_at": 0,
+        "created_at": 1795513029,
+        "currency": "GBP",
+        "customer": {
+          "name": "Kestrel Labs Ltd"
+        },
+        "description": "Invoice CBT-2611-0003 for Kestrel Labs Ltd",
+        "expire_by": 0,
+        "expired_at": 0,
+        "first_min_partial_amount": 0,
+        "id": "plink_U3xuzpO0tIkqR3",
+        "notes": {
+          "client": "Kestrel Labs Ltd",
+          "invoice_number": "CBT-2611-0003"
+        },
+        "notify": {
+          "email": false,
+          "sms": false,
+          "whatsapp": false
+        },
+        "payment_plan": false,
+        "payments": null,
+        "reference_id": "CBT-2611-0003",
+        "reminder_enable": false,
+        "reminders": [],
+        "short_url": "https://rzp.io/rzp/9LOLFGIJ",
+        "status": "created",
+        "updated_at": 1795513029,
+        "upi_link": false,
+        "user_id": "",
+        "whatsapp_link": false
+      },
+      {
+        "accept_partial": false,
+        "allow_full_payment": false,
+        "amount": 120000,
+        "amount_paid": 0,
+        "cancelled_at": 0,
+        "created_at": 1795513028,
+        "currency": "USD",
+        "customer": {
+          "name": "Acme Inc"
+        },
+        "description": "Invoice CBT-2611-0001 for Acme Inc",
+        "expire_by": 0,
+        "expired_at": 0,
+        "first_min_partial_amount": 0,
+        "id": "plink_U3xuxuMx6q3suu",
+        "notes": {
+          "client": "Acme Inc",
+          "invoice_number": "CBT-2611-0001"
+        },
+        "notify": {
+          "email": false,
+          "sms": false,
+          "whatsapp": false
+        },
+        "payment_plan": false,
+        "payments": null,
+        "reference_id": "CBT-2611-0001",
+        "reminder_enable": false,
+        "reminders": [],
+        "short_url": "https://rzp.io/rzp/sEjwPvI",
+        "status": "created",
+        "updated_at": 1795513028,
+        "upi_link": false,
+        "user_id": "",
+        "whatsapp_link": false
+      },
+      {
+        "accept_partial": false,
+        "allow_full_payment": false,
+        "amount": 85000,
+        "amount_paid": 0,
+        "cancelled_at": 0,
+        "created_at": 1795513028,
+        "currency": "EUR",
+        "customer": {
+          "name": "Nordwind GmbH"
+        },
+        "description": "Invoice CBT-2611-0002 for Nordwind GmbH",
+        "expire_by": 0,
+        "expired_at": 0,
+        "first_min_partial_amount": 0,
+        "id": "plink_U3xuzBE9wZvo3x",
+        "notes": {
+          "client": "Nordwind GmbH",
+          "invoice_number": "CBT-2611-0002"
+        },
+        "notify": {
+          "email": false,
+          "sms": false,
+          "whatsapp": false
+        },
+        "payment_plan": false,
+        "payments": null,
+        "reference_id": "CBT-2611-0002",
+        "reminder_enable": false,
+        "reminders": [],
+        "short_url": "https://rzp.io/rzp/DXFKu344",
+        "status": "created",
+        "updated_at": 1795513028,
+        "upi_link": false,
+        "user_id": "",
+        "whatsapp_link": false
+      }
+    ]
+  }
+}

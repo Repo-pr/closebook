@@ -1,0 +1,26 @@
+{
+  "request": {
+    "amount": 45000,
+    "currency": "USD",
+    "reference_id": "CBT-2611-0006",
+    "description": "Invoice CBT-2611-0006 for Brightline LLC",
+    "customer": {
+      "name": "Brightline LLC"
+    },
+    "notify": {
+      "sms": false,
+      "email": false
+    },
+    "notes": {
+      "invoice_number": "CBT-2611-0006",
+      "client": "Brightline LLC"
+    }
+  },
+  "status": 429,
+  "body": {
+    "error": {
+      "code": "BAD_REQUEST_ERROR",
+      "description": "Too many requests"
+    }
+  }
+}

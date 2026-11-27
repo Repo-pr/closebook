@@ -1,0 +1,26 @@
+{
+  "request": {
+    "amount": 30000,
+    "currency": "USD",
+    "reference_id": "CBT-2611-0004",
+    "description": "Invoice CBT-2611-0004 for Pixelforge Corp",
+    "customer": {
+      "name": "Pixelforge Corp"
+    },
+    "notify": {
+      "sms": false,
+      "email": false
+    },
+    "notes": {
+      "invoice_number": "CBT-2611-0004",
+      "client": "Pixelforge Corp"
+    }
+  },
+  "status": 429,
+  "body": {
+    "error": {
+      "description": "Too many requests",
+      "code": "BAD_REQUEST_ERROR"
+    }
+  }
+}

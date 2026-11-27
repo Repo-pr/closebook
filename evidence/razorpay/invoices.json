@@ -1,0 +1,9 @@
+{
+  "request": "GET /v1/invoices?count=10",
+  "status": 200,
+  "body": {
+    "entity": "collection",
+    "count": 0,
+    "items": []
+  }
+}
