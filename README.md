@@ -113,16 +113,36 @@ are how out-of-order payment looks, so those are marked low confidence. Every
 high-confidence suggestion across both sets was right (8 of 8); overall, 63 of
 176. That is why it stays a suggestion.
 
-Bugs the scorecard caught before these numbers were final: a name normaliser
-that turned "B.V." into "b v"; a combination search that stopped at the first
-size that fit and missed a second explanation; a search window too small for
-busy clients; an ambiguous-payment candidate list that was incomplete; and a
-generator that read a Python set in hash order, so a "seeded" batch differed
-from one process to the next. Every figure above now reproduces exactly.
+**What Closebook did not resolve on its own** (5 seeds × 120 invoices; every
+item is left open for a person, none closed on a guess; full table with the
+"wrong" column, all zeros, in [`docs/scorecard.md`](docs/scorecard.md)):
 
-**A second, independent review** (three reviewers, each probing one layer with
-crafted inputs) found more, now fixed and each kept as a test in
-`tests_closebook/test_hardening.py`:
+| Left open | Count | Why |
+|---|---|---|
+| Payments two or more invoices explain equally (`AMBIGUOUS_MATCH`) | 38 of 499 | 20 retainer payments of the same amount with no reference; 13 with no invoice number and a same-amount twin; 5 where more than one set of invoices adds up |
+| Clean invoices held, not auto-closed | 44 of 360 | every one is a candidate of those 38 payments; none for any other reason |
+| Payments no invoice or client fits (`UNMATCHED_PAYMENT`) | 36 | 21 card payments made in a person's name with no reference; 15 that truly pay no invoice (planted strays) |
+| Real problems found and flagged | 285 | unpaid, part-paid, missing or wrong e-FIRA, not in the bank, FEMA overdue, LUT gap, duplicate, blocked: each with the next step |
+
+## What broke while building it
+
+Every item here was found by the scorecard, a test, a review or real Razorpay
+test mode, then fixed, and is now kept as a test.
+
+**Caught by the scorecard**, before its numbers were final:
+
+- a combination search that stopped at the first size that fit, and missed a
+  second explanation;
+- a search window too small for busy clients, and an incomplete candidate list
+  for ambiguous payments;
+- a name normaliser that turned "B.V." into "b v";
+- a generator that read a Python set in hash order, so a "seeded" batch differed
+  from one run to the next. Every figure now reproduces exactly;
+- payments made before their invoice (advances) linked to an older invoice of the
+  same amount. They now link to the invoice raised after them, or escalate.
+
+**Caught by independent reviews** (reviewers probing one layer each with crafted
+inputs; most are in `tests_closebook/test_hardening.py` and `test_regressions.py`):
 
 - the combination search looked only at a client's 20 newest open invoices, so
   at 5,000 invoices it made 39 wrong links; it now searches every open invoice
@@ -144,6 +164,26 @@ crafted inputs) found more, now fixed and each kept as a test in
 - web: a crafted currency could inject markup into a chart (now escaped, with a
   stricter CSP); a damaged data file or an odd client name ("3M India",
   "Das Exports") took a page down (now a readable error, never a crash).
+- a locked month could still be changed by undoing an earlier decision in it, or
+  by relinking a payment away from one of its invoices; both are refused now;
+- an export invoice paid in rupees and confirmed by a person was missing from the
+  Tally export and the FX report;
+- FX shares of a payment split across invoices did not add up to the paisa;
+- the GST refund put an advance in the quarter it was received, not the quarter
+  of the export;
+- Collections could send a softer reminder after a final notice had gone, and
+  scheduled courtesy notes weeks before the due date;
+- the close checklist counted every FEMA-overdue invoice ever, not the month's,
+  and kept "CA pack built" ticked after the books changed;
+- Ask sent "how much did we lose to Razorpay fees?" to the FX answer.
+
+**Caught by real Razorpay test mode** (details in the next section): the fee
+already includes GST, so subtracting tax again would have understated income;
+and foreign-currency payment links can be created on an account that cannot
+accept them, failing only when the client pays.
+
+**Caught by running on more than one Python:** f-strings written for Python 3.12
+broke on 3.11. Tests now run on 3.11 and 3.13, and every file is parsed as 3.10.
 
 ## What real Razorpay test mode showed (evidence/razorpay/)
 
@@ -389,7 +429,7 @@ any period. Not legal advice.
 
 ```bash
 closebook scorecard                           # the numbers above (add --n 500 --seeds 101,102,103)
-python -m pytest tests_closebook              # 195 tests, incl. the zero-wrong-link gate
+python -m pytest tests_closebook              # 196 tests, incl. the zero-wrong-link gate
 closebook site --out site                     # the static demo GitHub Pages publishes
 python scripts/razorpay_probe.py              # saves redacted test-mode evidence (keys in .env)
 python -m closebook.live                      # closes the books in evidence/razorpay/

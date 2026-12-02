@@ -61,8 +61,25 @@ def score(batch: Batch, res: CloseResult) -> dict:
         if sg.confidence == "high":
             sug["high"] += 1
             sug["high_right"] += ok
+    # What Closebook left for a person, and why. For each escalated payment, the planted scenario
+    # of the invoice(s) it truly paid; for each truly clean invoice not auto-closed, what held it.
+    why = Counter()
+    for e in res.exceptions:
+        if e.code is Code.AMBIGUOUS_MATCH:
+            truly = sorted(i for p, i in t.links if p == e.subject)
+            why[t.scenario.get(truly[0], "?") if truly else "pays no invoice"] += 1
+    held_by = {e.subject for e in res.exceptions if e.code is Code.NEEDS_REVIEW}
+    held_by |= {c for e in res.exceptions if e.code is Code.AMBIGUOUS_MATCH for c in e.candidates}
+    other = Counter(e.code.value for e in res.exceptions if e.subject in truly_clean and e.subject not in res.closed
+                    and e.code not in ESCALATION_CODES)
+    clean_open = truly_clean - set(res.closed)
     return {
         "suggestions": sug,
+        "escalated_why": dict(why),
+        "held_codes": dict(Counter(e.code.value for e in res.exceptions
+                                   if e.code not in ESCALATION_CODES and e.subject in escalated)),
+        "clean_open": {"total": len(clean_open), "held_by_escalation": len(clean_open & held_by),
+                       "other": dict(other)},
         "invoices": len(batch.books.invoices),
         "payments": len(batch.books.payments),
         "records": res.records,
@@ -121,6 +138,14 @@ def run(n: int, seeds: list[int]) -> dict:
         "payments": sum(r["payments"] for r in runs),
         "auto_closed": sum(r["auto_closed"] for r in runs),
         "truly_clean": sum(r["truly_clean"] for r in runs),
+        "escalated_why": dict(sum((Counter(r["escalated_why"]) for r in runs), Counter())),
+        "clean_open": {"total": sum(r["clean_open"]["total"] for r in runs),
+                       "held_by_escalation": sum(r["clean_open"]["held_by_escalation"] for r in runs),
+                       "other": dict(sum((Counter(r["clean_open"]["other"]) for r in runs), Counter()))},
+        "held_codes": dict(sum((Counter(r["held_codes"]) for r in runs), Counter())),
+        "queue": dict(sum((Counter(r["exception_queue"]) for r in runs), Counter())),
+        "found": {c: sum(r["exceptions"]["by_code"].get(c, {}).get("tp", 0) for r in runs)
+                  for c in {c for r in runs for c in r["exceptions"]["by_code"]}},
         "suggestions": {k: sum(r["suggestions"][k] for r in runs)
                         for k in ("total", "right", "high", "high_right")},
         "forecast": {"cutoffs": bt.cutoffs, "predicted": bt.predicted, "actual": bt.actual, "hits": bt.hits,
@@ -159,6 +184,7 @@ def markdown(rep: dict) -> str:
     out.append(f"**Tally export:** {t['vouchers']} vouchers, {t['unbalanced']} unbalanced; Razorpay Clearing "
                f"equals captured-less-fees-not-yet-banked in {len(rep['seeds']) - t['clearing_mismatch']} of "
                f"{len(rep['seeds'])} seeds.\n")
+    out += unresolved(rep)
     out.append("## Honest misses (every seed)\n")
     n_before = len(out)
     for r in rep["runs"]:
@@ -171,6 +197,66 @@ def markdown(rep: dict) -> str:
     if len(out) == n_before:
         out.append("None: no wrong link, false alarm or missed exception on any seed.")
     return "\n".join(out) + "\n"
+
+
+SCENARIO_WORDS = {
+    "combined": "one payment for several invoices, with more than one set that adds up",
+    "retainer_swap": "a client on a fixed retainer: same amount every month, no reference",
+    "clean_noref": "no invoice number in the payment, and another invoice of the same amount",
+    "clean_ref": "an invoice number in the payment, but it fits another invoice equally",
+    "partial": "a part-payment that more than one invoice could explain",
+    "advance": "paid before an invoice was raised",
+    "recent": "a recent invoice with a same-amount older one open",
+    "pays no invoice": "a payment that settles no invoice (duplicate or credit on account)",
+}
+QUEUE_WORDS = {
+    "AMBIGUOUS_MATCH": ("a payment two or more invoices explain equally", "a person picks; a suggestion is shown"),
+    "NEEDS_REVIEW": ("an invoice an ambiguous payment may settle", "held until that payment is decided"),
+    "UNPAID": ("not paid yet", "Collections chases it"),
+    "PARTIAL_PAYMENT": ("paid in part", "chase the balance or accept a short payment"),
+    "OVERPAID": ("paid more than invoiced", "refund or keep as credit"),
+    "DUPLICATE_PAYMENT": ("the same invoice paid twice", "refund the extra payment"),
+    "FIRA_MISSING": ("paid, no e-FIRA yet", "ask Razorpay or the bank for it"),
+    "FIRA_MISMATCH": ("e-FIRA does not match the payment", "ask for a corrected e-FIRA"),
+    "NOT_IN_BANK": ("settlement not seen in the bank", "check the bank statement"),
+    "AWAITING_SETTLEMENT": ("paid, Razorpay has not settled yet", "wait; nothing to do"),
+    "REALISATION_OVERDUE": ("past the FEMA realisation date", "AD-bank extension letter"),
+    "LUT_NOT_IN_FORCE": ("no LUT in force on the invoice date", "file the LUT or pay IGST"),
+    "PAYMENT_BLOCKED": ("client tried to pay, Razorpay refused", "enable international payments"),
+    "UNMATCHED_PAYMENT": ("a payment no invoice or client fits", "a person says what it is"),
+    "ON_ACCOUNT": ("a known client paid with no open invoice to fit", "keep as credit on account"),
+    "CURRENCY_MISMATCH": ("an export invoice paid in rupees", "a person confirms the link"),
+}
+
+
+def unresolved(rep: dict) -> list[str]:
+    """The honest exception list: everything Closebook left open, and why."""
+    out = ["## What Closebook did not resolve on its own\n",
+           "Every item below was left open for a person, on purpose. None was closed on a guess.\n",
+           "| Exception | Raised | Planted, and found | On items also held for a person (not scored) "
+           "| Wrong | What it means | Who resolves it |",
+           "|---|---|---|---|---|---|---|"]
+    for code, n in sorted(rep["queue"].items(), key=lambda kv: -kv[1]):
+        what, who = QUEUE_WORDS.get(code, (code, ""))
+        found = rep["found"].get(code)
+        held = rep["held_codes"].get(code, 0)
+        if found is None:
+            out.append(f"| `{code}` | {n} | n/a: a judgment call | {n} | n/a | {what} | {who} |")
+        else:
+            out.append(f"| `{code}` | {n} | {found} | {held} | {n - found - held} | {what} | {who} |")
+    out.append("")
+    w = rep["escalated_why"]
+    if w:
+        out.append(f"**Why {sum(w.values())} payments went to a person** (the planted case each one truly was):\n")
+        out += [f"- {n} × {SCENARIO_WORDS.get(k, k)}" for k, n in sorted(w.items(), key=lambda kv: -kv[1])]
+        out.append("")
+    c = rep["clean_open"]
+    rest = sum(c["other"].values())
+    out.append(f"**Clean invoices not auto-closed:** {c['total']} of {rep['truly_clean']}. "
+               f"{c['held_by_escalation']} were held because a payment that may settle them went to a person"
+               + (f"; {rest} for other reasons ({', '.join(f'{k} {v}' for k, v in c['other'].items())})." if rest
+                  else "; none for any other reason.") + "\n")
+    return out
 
 
 def main() -> None:

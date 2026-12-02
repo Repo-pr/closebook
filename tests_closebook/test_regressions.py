@@ -172,3 +172,17 @@ def test_pack_built_before_a_later_decision_is_stale(tmp_path):
     s.record(Decision("not_revenue", payment_id="pay_x", subject="pay_x"))
     c = {x.key: x for x in checklist(b, r, "2026-11", tmp_path, tuple(s.active_decisions()))}
     assert not c["pack"].ok and "again" in c["pack"].detail
+
+
+def test_scorecard_lists_what_it_left_open_and_every_count_is_accounted_for():
+    from closebook.scorecard import markdown, run
+    rep = run(120, [1, 2])
+    for code, n in rep["queue"].items():
+        if code in rep["found"]:
+            # every raised exception is either a planted problem found, or sits on an item held for a person
+            assert n == rep["found"][code] + rep["held_codes"].get(code, 0), code
+    assert sum(rep["escalated_why"].values()) == rep["escalated_payments"]
+    assert rep["clean_open"]["total"] == rep["truly_clean"] - rep["auto_closed"]     # no false closes, so exact
+    assert rep["clean_open"]["total"] == rep["clean_open"]["held_by_escalation"] + sum(rep["clean_open"]["other"].values())
+    md = markdown(rep)
+    assert "What Closebook did not resolve on its own" in md and "| Wrong |" in md

@@ -31,19 +31,20 @@ Close every tab that shows `.env`, keys or your email.
 
 **Screen:** window 1, `python -m closebook scorecard`. Let it print.
 
-> Razorpay asked for measured accuracy. So a generator writes a month of
+> Accuracy should be measured, not claimed. So a generator writes a month of
 > invoices and payments with problems planted in them, and keeps the answers
 > where the reconciler can't see them.
 
-Point at each line as you say it:
+Point at each line as you say it, then scroll to "What Closebook did not resolve":
 
 > Across five batches: zero payments linked to the wrong invoice, zero
 > invoices closed that still had a problem, every exception found. Recall is
-> eighty-eight percent on purpose: when two invoices could explain a payment,
-> Closebook doesn't guess, it asks a person.
+> eighty-seven percent on purpose: when two invoices could explain a payment,
+> Closebook doesn't guess. Thirty-eight of four hundred ninety-nine payments
+> went to a person, and the scorecard lists every one it couldn't resolve, and why.
 
 > The cash forecast is backtested the same way: hide every later payment,
-> forecast thirty days, compare. The rupee total came within one percent.
+> forecast thirty days, compare. The rupee total came within six percent.
 > And every Tally voucher balances.
 
 ## 1:05 – 1:40 · Real Razorpay findings
